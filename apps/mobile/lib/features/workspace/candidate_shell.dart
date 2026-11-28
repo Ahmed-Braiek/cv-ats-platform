@@ -330,7 +330,9 @@ class _CvLibraryPageState extends State<CvLibraryPage> {
       final link=await SupabaseConfig.client.storage.from('cv-private')
         .createSignedUrl(file['storage_path'] as String,60);
       await Clipboard.setData(ClipboardData(text:link));
-      if(!mounted)return;
+      if(!mounted) {
+      return;
+    }
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content:Text('Secure viewing link copied. Expires in 60 seconds.')));
     }catch(_){
@@ -353,12 +355,16 @@ class _CvLibraryPageState extends State<CvLibraryPage> {
           child:const Text('Delete CV and results')),
       ],
     ));
-    if(confirmed!=true||!mounted)return;
+    if(confirmed!=true||!mounted) {
+      return;
+    }
     try{
       final response=await SupabaseConfig.client.functions.invoke(
         'delete-cv',body:{'cvId':file['id']});
       if(response.status!=200)throw StateError('Delete request failed');
-      if(!mounted)return;
+      if(!mounted) {
+      return;
+    }
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content:Text('CV and linked results deleted.')));
       setState(_load);
@@ -475,10 +481,14 @@ class AccountPage extends StatelessWidget {
       ],
     ));
     field.dispose();
-    if(result==null||result.length<2||!context.mounted)return;
+    if(result==null||result.length<2||!context.mounted) {
+      return;
+    }
     try{
       final client=SupabaseConfig.client,user=SupabaseConfig.client.auth.currentUser;
-      if(user==null)return;
+      if(user==null) {
+      return;
+    }
       await client.from('profiles').update({'display_name':result}).eq('id',user.id);
       await client.auth.updateUser(UserAttributes(data:{'display_name':result}));
       if(context.mounted) {
