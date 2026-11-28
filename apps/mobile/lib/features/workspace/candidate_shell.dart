@@ -86,7 +86,9 @@ Future<List<Map<String,dynamic>>> _myRows(
   String table, String columns, String orderColumn,
 ) async {
   final user = SupabaseConfig.client.auth.currentUser;
-  if(user == null) return [];
+  if(user == null) {
+          return [];
+        }
   final data = await SupabaseConfig.client
     .from(table).select(columns).eq('user_id', user.id)
     .order(orderColumn, ascending:false).limit(100);
@@ -94,9 +96,13 @@ Future<List<Map<String,dynamic>>> _myRows(
 }
 
 String _date(String? source) {
-  if(source == null) return 'Date unavailable';
+  if(source == null) {
+          return 'Date unavailable';
+        }
   final date = DateTime.tryParse(source)?.toLocal();
-  if(date == null) return 'Date unavailable';
+  if(date == null) {
+          return 'Date unavailable';
+        }
   return '${date.day.toString().padLeft(2,'0')}/${date.month.toString().padLeft(2,'0')}/${date.year}';
 }
 
@@ -161,14 +167,16 @@ class _DashboardPageState extends State<DashboardPage> {
       AtsSectionTitle('Your activity',subtitle:'Based on your saved analyses'),
       const SizedBox(height:14),
       FutureBuilder<List<Map<String,dynamic>>>(future:_analyses,builder:(context,snapshot){
-        if(snapshot.connectionState != ConnectionState.done)
+        if(snapshot.connectionState != ConnectionState.done) {
           return const AtsLoadingCards(count:3,heading:false);
-        if(snapshot.hasError)
+        }
+        if(snapshot.hasError) {
           return AtsEmptyState(icon:Icons.wifi_off_rounded,
             title:'Cannot load your activity',
             description:'Check your connection and Supabase configuration.',
             action:TextButton(onPressed:()=>setState(_refresh),
               child:const Text('Try again')));
+        }
         final rows=snapshot.data ?? [];
         final completed=rows.where((x)=>x['status']=='completed').length;
         final pending=rows.where((x)=>!['completed','failed','cancelled','expired']
@@ -260,21 +268,30 @@ class _AnalysisHistoryPageState extends State<AnalysisHistoryPage> {
       ]),
       const SizedBox(height:18),
       FutureBuilder<List<Map<String,dynamic>>>(future:_history,builder:(context,s){
-        if(!s.hasData && !s.hasError)return const AtsLoadingCards(count:3,heading:false);
-        if(s.hasError)return AtsEmptyState(icon:Icons.wifi_off_rounded,
+        if(!s.hasData && !s.hasError) {
+          return const AtsLoadingCards(count:3,heading:false);
+        }
+        if(s.hasError) {
+          return AtsEmptyState(icon:Icons.wifi_off_rounded,
           title:'History unavailable',
           description:'Your saved analyses are still in your account. '
             'Check the connection and try loading them again.',
           action:FilledButton.icon(onPressed:()=>setState(_reload),
             icon:const Icon(Icons.refresh_rounded),label:const Text('Retry history')));
+        }
         final rows=(s.data ?? []).where((r){
           final status=r['status'] as String? ?? 'queued';
-          if(filter=='all')return true;
-          if(filter=='in progress')return !['completed','failed','cancelled','expired']
+          if(filter=='all') {
+          return true;
+        }
+          if(filter=='in progress') {
+          return !['completed','failed','cancelled','expired']
             .contains(status);
+        }
           return status==filter;
         }).toList();
-        if(rows.isEmpty)return AtsEmptyState(
+        if(rows.isEmpty) {
+          return AtsEmptyState(
           icon:Icons.history_rounded,title:filter=='all'?
             'Your analysis history is empty':'No matching analyses',
           description:filter=='all'?
@@ -284,6 +301,7 @@ class _AnalysisHistoryPageState extends State<AnalysisHistoryPage> {
             onPressed:()=>setState(()=>filter='all'),
             icon:const Icon(Icons.filter_alt_off_outlined),
             label:const Text('Show all analyses')));
+        }
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('${rows.length} ${rows.length==1?'analysis':'analyses'}',
             style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,
@@ -316,8 +334,10 @@ class _CvLibraryPageState extends State<CvLibraryPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content:Text('Secure viewing link copied. Expires in 60 seconds.')));
     }catch(_){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content:Text('Could not create private viewing link.')));
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:Text('Could not create private viewing link.')));
+      }
     }
   }
   Future<void> _deleteCv(Map<String,dynamic> file)async{
@@ -343,8 +363,10 @@ class _CvLibraryPageState extends State<CvLibraryPage> {
         content:Text('CV and linked results deleted.')));
       setState(_load);
     }catch(_){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content:Text('Deletion could not be completed. Please try again.')));
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:Text('Deletion could not be completed. Please try again.')));
+      }
     }
   }
 
@@ -356,19 +378,25 @@ class _CvLibraryPageState extends State<CvLibraryPage> {
       const AtsHeader(title:'Your CV library',
         subtitle:'Your documents are stored in a private, access-controlled bucket.'),
       FutureBuilder<List<Map<String,dynamic>>>(future:_documents,builder:(context,s){
-        if(!s.hasData && !s.hasError)return const AtsLoadingCards(count:3,heading:false);
-        if(s.hasError)return AtsEmptyState(icon:Icons.wifi_off_rounded,
+        if(!s.hasData && !s.hasError) {
+          return const AtsLoadingCards(count:3,heading:false);
+        }
+        if(s.hasError) {
+          return AtsEmptyState(icon:Icons.wifi_off_rounded,
           title:'Unable to load documents',
           description:'Your private CVs are still protected. Check your '
             'connection and retry loading the library.',
           action:FilledButton.icon(onPressed:()=>setState(_load),
             icon:const Icon(Icons.refresh_rounded),label:const Text('Retry library')));
+        }
         final items=s.data ?? [];
-        if(items.isEmpty)return const AtsEmptyState(
+        if(items.isEmpty) {
+          return const AtsEmptyState(
           icon:Icons.folder_open_outlined,
           title:'No CVs uploaded',
           description:'Go to Analyze to upload your first document. '
             'Your CVs will appear here after they are stored securely.');
+        }
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('${items.length} ${items.length==1?'private document':'private documents'}',
             style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,
@@ -453,18 +481,24 @@ class AccountPage extends StatelessWidget {
       if(user==null)return;
       await client.from('profiles').update({'display_name':result}).eq('id',user.id);
       await client.auth.updateUser(UserAttributes(data:{'display_name':result}));
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Profile updated.')));
+      if(context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('Profile updated.')));
+      }
     }catch(_){
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Profile update failed. Try again.')));
+      if(context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('Profile update failed. Try again.')));
+      }
     }
   }
   @override Widget build(BuildContext context) {
     final user=SupabaseConfig.client.auth.currentUser;
-    if(user==null)return const AtsPage(title:'Account',child:AtsEmptyState(
+    if(user==null) {
+          return const AtsPage(title:'Account',child:AtsEmptyState(
       icon:Icons.person_off_outlined,title:'Sign in required',
       description:'Your account details appear after you sign in.'));
+        }
     return AtsPage(title:'Account',child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
       const AtsHeader(title:'Account & preferences',
@@ -501,12 +535,16 @@ class AccountPage extends StatelessWidget {
             'status,subscription_plans(code,name,monthly_analysis_limit,saved_cv_limit)'
           ).eq('user_id',user.id).eq('status','active').maybeSingle(),
           builder:(context,s){
-            if(!s.hasData&&!s.hasError)return const AtsSkeleton(width:210,height:26);
-            if(s.hasError)return const AtsInfoStrip(
+            if(!s.hasData&&!s.hasError) {
+          return const AtsSkeleton(width:210,height:26);
+        }
+            if(s.hasError) {
+          return const AtsInfoStrip(
               icon:Icons.wifi_off_rounded,
               message:'Your membership details are temporarily unavailable. '
                 'Your account is unchanged. Please try again later.',
               warning:true);
+        }
             final row=s.data is Map?Map<String,dynamic>.from(s.data as Map):<String,dynamic>{};
             final detail=row['subscription_plans'] is Map
               ?Map<String,dynamic>.from(row['subscription_plans'] as Map)
@@ -554,7 +592,9 @@ class AccountPage extends StatelessWidget {
           .eq('id',user.id).maybeSingle(),
         builder:(context,s){
           final role = s.data is Map ? (s.data as Map)['role'] : null;
-          if(role != 'admin')return const SizedBox.shrink();
+          if(role != 'admin') {
+          return const SizedBox.shrink();
+        }
           return Padding(padding:const EdgeInsets.only(bottom:16),
             child:AtsPanel(onTap:()=>Navigator.of(context).push(
               MaterialPageRoute<void>(builder:(_)=>const AdminConsoleScreen())),
@@ -586,10 +626,14 @@ class SubscriptionPlansPage extends StatelessWidget {
           'code,name,monthly_analysis_limit,saved_cv_limit,history_days,pdf_export_enabled'
         ).eq('active',true).order('monthly_analysis_limit'),
         builder:(context,s){
-          if(!s.hasData && !s.hasError)return const AtsLoadingCards(count:2,heading:false);
-          if(s.hasError)return const AtsEmptyState(icon:Icons.cloud_off,
+          if(!s.hasData && !s.hasError) {
+          return const AtsLoadingCards(count:2,heading:false);
+        }
+          if(s.hasError) {
+          return const AtsEmptyState(icon:Icons.cloud_off,
             title:'Plans unavailable',description:'Your plan has not changed. '
               'Please try again when the connection is restored.');
+        }
           final rows=(s.data as List? ?? []);
           return Column(children:[
             for(final data in rows)Padding(
@@ -626,15 +670,26 @@ class AppearancePage extends StatelessWidget{
   @override Widget build(BuildContext context)=>AtsPage(title:'Appearance',child:Column(children:[
     const AtsHeader(title:'Make it yours',
       subtitle:'Choose the theme used throughout the app.'),
-    for(final entry in <(String,ThemeMode)>[
-      ('Use device setting',ThemeMode.system),
-      ('Light mode',ThemeMode.light),
-      ('Dark mode',ThemeMode.dark),
-    ]) ValueListenableBuilder<ThemeMode>(
+    ValueListenableBuilder<ThemeMode>(
       valueListenable:AtsAppearance.mode,
-      builder:(context,mode,_)=>RadioListTile<ThemeMode>(
-        title:Text(entry.$1),value:entry.$2,groupValue:mode,
-        onChanged:(value){if(value!=null) AtsAppearance.mode.value=value;},
+      builder:(context,mode,_)=>RadioGroup<ThemeMode>(
+        groupValue:mode,
+        onChanged:(value){
+          if(value!=null) {
+            AtsAppearance.mode.value=value;
+          }
+        },
+        child:Column(children:[
+          for(final entry in <(String,ThemeMode)>[
+            ('Use device setting',ThemeMode.system),
+            ('Light mode',ThemeMode.light),
+            ('Dark mode',ThemeMode.dark),
+          ])
+            RadioListTile<ThemeMode>(
+              title:Text(entry.$1),
+              value:entry.$2,
+            ),
+        ]),
       )),
     const SizedBox(height:8),
     const Text('Theme selection lasts for this app session. Saved preferences are coming later.',
