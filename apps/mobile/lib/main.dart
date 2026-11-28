@@ -70,10 +70,14 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
         .isFilter('deleted_at', null)
         .order('uploaded_at', ascending: false)
         .limit(1);
-      if (!mounted || _uploadedCvId != null || rows.isEmpty) return;
+      if (!mounted || _uploadedCvId != null || rows.isEmpty) {
+      return;
+    }
       final row = rows.first;
       final id = row['id'];
-      if (id is! String || id.isEmpty) return;
+      if (id is! String || id.isEmpty) {
+      return;
+    }
       setState(() {
         _uploadedCvId = id;
         _uploadedFile = (row['original_name'] as String?) ?? 'Saved CV';
@@ -85,7 +89,9 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
   }
 
   Future<void> _pickCv() async {
-    if (_uploading) return;
+    if (_uploading) {
+      return;
+    }
     if (!SupabaseConfig.configured) {
       setState(() => _uploadMessage = 'Configure Supabase to enable private upload.');
       return;
@@ -94,12 +100,16 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
       final loggedIn = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(builder: (_) => const AuthScreen()),
       );
-      if (!mounted || loggedIn != true) return;
+      if (!mounted || loggedIn != true) {
+      return;
+    }
     }
     setState(() { _uploading = true; _uploadFailed = false; _uploadMessage = null; });
     try {
       final uploaded = await CvUploadService.pickAndUpload();
-      if (!mounted || uploaded == null) return;
+      if (!mounted || uploaded == null) {
+      return;
+    }
       setState(() {
         _uploadedCvId = uploaded.id;
         _uploadedFile = uploaded.name;
@@ -114,13 +124,17 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
         });
       }
     } finally {
-      if (mounted) setState(() => _uploading = false);
+      if (mounted) {
+        setState(() => _uploading = false);
+      }
     }
   }
 
 
   Future<void> _submitAnalysis() async {
-    if (_uploadedCvId == null || _submitting) return;
+    if (_uploadedCvId == null || _submitting) {
+      return;
+    }
     if (_jobDescription.text.trim().length < 20) {
       setState(() => _uploadMessage = 'Enter at least 20 characters for the job description.');
       return;
@@ -132,19 +146,25 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
         jobDescription: _jobDescription.text.trim(),
         jobTitle: _jobTitle.text.trim(),
       );
-      if (!mounted) return;
+      if (!mounted) {
+      return;
+    }
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => AnalysisStatusScreen(analysisId: id),
       ));
     } on AnalysisSubmissionException catch (e) {
-      if (mounted) setState(() => _uploadMessage = e.message);
+      if (mounted) {
+        setState(() => _uploadMessage = e.message);
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _uploadMessage =
           'Unable to start the analysis. Check your connection and try again.');
       }
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
     }
   }
 
