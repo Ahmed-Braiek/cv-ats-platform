@@ -15,7 +15,6 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
   Map<String,dynamic>? payload;
   String? error;
   bool refreshing=false,restarting=false;
-  bool _nonCvDialogShown=false;
   static const phases=[
     ('queued','Document received','Your CV and job posting are stored privately.',Icons.lock_outline_rounded),
     ('extracting','Reading the CV','Extracting experiences, projects, education and readable text.',Icons.document_scanner_outlined),
@@ -71,13 +70,6 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
       setState((){payload=data;error=null;});
       final analysis=data['analysis'] as Map<String,dynamic>?;
       final status=analysis?['status'] as String?;
-      final isNonCv=status=='failed' && analysis?['failure_code']=='not_a_cv';
-      if(isNonCv && !_nonCvDialogShown){
-        _nonCvDialogShown=true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if(mounted) _showNonCvDialog();
-        });
-      }
       if(data['ready']==true||['failed','cancelled','expired'].contains(status)){
         timer?.cancel();
       }
@@ -103,100 +95,75 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
       if(mounted)setState(()=>restarting=false);
     }
   }
-  void _showNonCvDialog(){
+  Widget _buildNonCvPopup(){
     final colors=Theme.of(context).colorScheme;
-    showDialog<void>(
-      context:context,
-      barrierDismissible:true,
-      builder:(dialogContext)=>Dialog(
-        insetPadding:const EdgeInsets.symmetric(horizontal:24,vertical:24),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(26)),
-        child:ConstrainedBox(
-          constraints:const BoxConstraints(maxWidth:430),
-          child:Padding(
-            padding:const EdgeInsets.fromLTRB(24,28,24,22),
-            child:Column(
-              mainAxisSize:MainAxisSize.min,
-              children:[
-                Container(
-                  width:72,height:72,
-                  decoration:BoxDecoration(
-                    color:colors.errorContainer,
-                    shape:BoxShape.circle,
-                  ),
-                  child:Icon(Icons.description_outlined,
-                    size:34,color:colors.onErrorContainer),
-                ),
-                const SizedBox(height:19),
-                Text('Please upload a CV or résumé',
-                  textAlign:TextAlign.center,
-                  style:Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight:FontWeight.w900,
-                    letterSpacing:-.35,
-                  )),
-                const SizedBox(height:11),
-                Text(
-                  'The file you selected does not appear to be a CV. '
-                  'Please choose your résumé as a PDF, DOCX, or image of your CV, '
-                  'then try again.',
-                  textAlign:TextAlign.center,
-                  style:Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    height:1.55,
-                    color:colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height:16),
-                Container(
-                  width:double.infinity,
-                  padding:const EdgeInsets.symmetric(horizontal:13,vertical:11),
-                  decoration:BoxDecoration(
-                    color:colors.surfaceContainerHighest.withValues(alpha:.65),
-                    borderRadius:BorderRadius.circular(13),
-                  ),
-                  child:const Row(
-                    crossAxisAlignment:CrossAxisAlignment.start,
-                    children:[
-                      Icon(Icons.info_outline_rounded,size:18),
-                      SizedBox(width:9),
-                      Expanded(child:Text(
-                        'Your file was not analysed and no analysis credit was used.',
-                        style:TextStyle(fontSize:12,height:1.45),
-                      )),
-                    ],
-                  ),
-                ),
-                const SizedBox(height:22),
-                SizedBox(
-                  width:double.infinity,
-                  child:FilledButton.icon(
-                    onPressed:(){
-                      Navigator.of(dialogContext).pop();
-                      if(mounted) Navigator.of(context).pop();
-                    },
-                    icon:const Icon(Icons.replay_rounded),
-                    label:const Text('Analyse again'),
-                    style:FilledButton.styleFrom(
-                      padding:const EdgeInsets.symmetric(vertical:15),
-                      shape:RoundedRectangleBorder(
-                        borderRadius:BorderRadius.circular(14),
-                      ),
+    return Scaffold(
+      backgroundColor:Colors.black.withValues(alpha:.58),
+      body:SafeArea(
+        child:Center(
+          child:Dialog(
+            insetPadding:const EdgeInsets.symmetric(horizontal:24,vertical:24),
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(26)),
+            child:ConstrainedBox(
+              constraints:const BoxConstraints(maxWidth:430),
+              child:Padding(
+                padding:const EdgeInsets.fromLTRB(24,28,24,22),
+                child:Column(
+                  mainAxisSize:MainAxisSize.min,
+                  children:[
+                    Container(
+                      width:72,height:72,
+                      decoration:BoxDecoration(color:colors.errorContainer,shape:BoxShape.circle),
+                      child:Icon(Icons.description_outlined,size:34,color:colors.onErrorContainer),
                     ),
-                  ),
-                ),
-                const SizedBox(height:5),
-                TextButton(
-                  onPressed:()=>Navigator.of(dialogContext).pop(),
-                  child:const Text('Close'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+                    const SizedBox(height:19),
+                    Text('Please upload a CV or résumé',
+                      textAlign:TextAlign.center,
+                      style:Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight:FontWeight.w900,letterSpacing:-.35)),
+                    const SizedBox(height:11),
+                    Text(
+                      'The file you selected does not appear to be a CV. Please choose your résumé as a PDF, DOCX, or image of your CV, then try again.',
+                      textAlign:TextAlign.center,
+                      style:Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        height:1.55,color:colors.onSurfaceVariant)),
+                    const SizedBox(height:16),
+                    Container(
+                      width:double.infinity,
+                      padding:const EdgeInsets.symmetric(horizontal:13,vertical:11),
+                      decoration:BoxDecoration(
+                        color:colors.surfaceContainerHighest.withValues(alpha:.65),
+                        borderRadius:BorderRadius.circular(13)),
+                      child:const Row(
+                        crossAxisAlignment:CrossAxisAlignment.start,
+                        children:[
+                          Icon(Icons.info_outline_rounded,size:18),
+                          SizedBox(width:9),
+                          Expanded(child:Text(
+                            'Your file was not analysed and no analysis credit was used.',
+                            style:TextStyle(fontSize:12,height:1.45))),
+                        ])),
+                    const SizedBox(height:22),
+                    SizedBox(
+                      width:double.infinity,
+                      child:FilledButton.icon(
+                        onPressed:()=>Navigator.of(context).maybePop(),
+                        icon:const Icon(Icons.replay_rounded),
+                        label:const Text('Analyse again'),
+                        style:FilledButton.styleFrom(
+                          padding:const EdgeInsets.symmetric(vertical:15),
+                          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),
+                    ),
+                  ])),
+            ))),
     );
   }
 
   @override Widget build(BuildContext context){
+    final analysis=payload?['analysis'] as Map<String,dynamic>?;
+    final status=analysis?['status'] as String?;
+    final isNonCv=status=='failed' && analysis?['failure_code']=='not_a_cv';
+    if(isNonCv)return _buildNonCvPopup();
     if(payload?['ready']==true)return AnalysisReportScreen(payload:payload!);
     if(payload==null&&error!=null){
       return AtsPage(title:'CV analysis',child:AtsEmptyState(
@@ -211,10 +178,9 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         ),
       ));
     }
-    final analysis=payload?['analysis'] as Map<String,dynamic>?;
-    final status=analysis?['status'] as String? ?? 'queued';
+    final statusForUi=status??'queued';
     final failed=['failed','expired','cancelled'].contains(status);
-    final phaseIndex=current[status]??0;
+    final phaseIndex=current[statusForUi]??0;
     final onSurface=Theme.of(context).colorScheme.onSurface;
     return AtsPage(title:'CV analysis',actions:[
       IconButton(tooltip:'Refresh the processing status',
@@ -228,7 +194,7 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
       Row(children:[
         const AtsEyebrow('YOUR ANALYSIS JOURNEY'),
         const Spacer(),
-        AtsStatusChip(value:status),
+        AtsStatusChip(value:statusForUi),
       ]),
       const SizedBox(height:16),
       Text(failed && analysis?['failure_code']=='not_a_cv'
@@ -296,7 +262,7 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         AtsInfoStrip(icon:Icons.wifi_off_outlined,message:error!,
           warning:true),
       ],
-      if(status=='queued')...[
+      if(statusForUi=='queued')...[
         const SizedBox(height:18),
         SizedBox(width:double.infinity,child:FilledButton.icon(
           onPressed:restarting?null:_start,
