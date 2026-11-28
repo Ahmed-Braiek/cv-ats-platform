@@ -78,6 +78,14 @@ export function expectedGeminiShape(task: "ocr" | "job", raw: unknown): boolean 
   const data = raw as Record<string, unknown>;
   if (task === "job") return Array.isArray(data.requirements) &&
     data.requirements.length >= 2;
+
+  // A non-CV is a valid classification result, not malformed extraction JSON.
+  if (data.document_type === "not_cv") {
+    return typeof data.classification_reason === "string" &&
+      data.classification_reason.trim().length > 0;
+  }
+  if (data.document_type !== "cv") return false;
+
   const candidate = data.candidate as Record<string, unknown> | null;
   const document = data.document as Record<string, unknown> | null;
   return candidate !== null && typeof candidate === "object" &&
