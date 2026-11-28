@@ -193,7 +193,7 @@ async function askGemini(
       } catch {
         // No CV text, token, key value or provider body in the logs.
         console.warn("Gemini network or timeout failure", {
-          task, model, modelIndex, retry, keySlot:allocated.data,
+          task, model, modelIndex, retry, keySlot:selectedSlot,
         });
         // When another model is available, switch promptly instead of
         // exhausting the request budget retrying a congested endpoint.
@@ -210,12 +210,12 @@ async function askGemini(
         providerStatuses.push(response.status);
         console.warn("Gemini provider rejected request", {
           task, model, httpStatus:response.status, retry,
-          keySlot:allocated.data,
+          keySlot:selectedSlot,
         });
         const action = classifyGeminiHttp(response.status);
         // Keys belong to separate Google accounts: try another account on 429.
         if (action === "rate_limited") {
-          if (keys.length > excludedSlots.length + 1) {
+          if (keys.length > excludedSlots.length) {
             return await askGemini(admin, task, parts, instruction,
               [...excludedSlots, selectedSlot]);
           }
@@ -243,7 +243,7 @@ async function askGemini(
       }
       if (!expectedGeminiShape(task, result)) {
         console.warn("Gemini output missing required structured fields", {
-          task, model, keySlot:allocated.data,
+          task, model, keySlot:selectedSlot,
         });
         if (modelIndex < models.length - 1) break;
         throw new Error(task === "job" ? "invalid_job_json" : "invalid_cv_json");
