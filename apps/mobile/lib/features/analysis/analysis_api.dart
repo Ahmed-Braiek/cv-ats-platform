@@ -102,6 +102,27 @@ class AnalysisApi {
       throw StateError('Unable to load analysis (${response.statusCode})');
     }
     final json=jsonDecode(response.body) as Map<String,dynamic>;
-    return json['data'] as Map<String,dynamic>;
+    final data = json['data'] as Map<String,dynamic>;
+
+    // The NestJS results response may omit failure_code. Read this one
+    // owner-scoped field through Supabase RLS so expected document rejection
+    // (not_a_cv) can be shown separately from genuine processing failures.
+    try {
+      final ownAnalysis = await SupabaseConfig.client
+          .from('analyses')
+          .select('failure_code')
+          .eq('id', id)
+          .maybeSingle();
+      final analysis = data['analysis'];
+      if (ownAnalysis != null && analysis is Map<String, dynamic>) {
+        data['analysis'] = {
+          ...analysis,
+          'failure_code': ownAnalysis['failure_code'],
+        };
+      }
+    } catch (_) {
+      // Keep the results endpoint usable if this optional status lookup fails.
+    }
+    return data;
   }
 }
