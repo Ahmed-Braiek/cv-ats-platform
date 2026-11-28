@@ -62,11 +62,15 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
     }
   }
   Future<void> _refresh()async{
-    if(refreshing)return;
+    if(refreshing) {
+      return;
+    }
     refreshing=true;
     try{
       final data=await AnalysisApi.results(widget.analysisId);
-      if(!mounted)return;
+      if(!mounted) {
+      return;
+    }
       setState((){payload=data;error=null;});
       final analysis=data['analysis'] as Map<String,dynamic>?;
       final status=analysis?['status'] as String?;
@@ -74,15 +78,21 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         timer?.cancel();
       }
     }catch(_){
-      if(mounted)setState(()=>error='Could not refresh the status. Check your connection.');
+      if(mounted) {
+        setState(()=>error='Could not refresh the status. Check your connection.');
+      }
     }finally{refreshing=false;}
   }
   Future<void> _start()async{
-    if(restarting)return;
+    if(restarting) {
+      return;
+    }
     setState(()=>restarting=true);
     try {
       final started=await AnalysisApi.startProcessing(widget.analysisId);
-      if(!mounted)return;
+      if(!mounted) {
+      return;
+    }
       setState((){
         error=started?null:'The processor did not accept this job. '
           'Check its configuration or contact an administrator.';
@@ -91,10 +101,14 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         await _refresh();
       }
     } catch (_) {
-      if(mounted)setState(()=>error=
-        'Could not contact the processor. Check your connection and retry.');
+      if(mounted) {
+        setState(()=>error=
+          'Could not contact the processor. Check your connection and retry.');
+      }
     } finally {
-      if(mounted)setState(()=>restarting=false);
+      if(mounted) {
+        setState(()=>restarting=false);
+      }
     }
   }
   Widget _buildNonCvPopup(){
@@ -165,8 +179,12 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
     final analysis=payload?['analysis'] as Map<String,dynamic>?;
     final status=analysis?['status'] as String?;
     final isNonCv=status=='failed' && analysis?['failure_code']=='not_a_cv';
-    if(isNonCv)return _buildNonCvPopup();
-    if(payload?['ready']==true)return AnalysisReportScreen(payload:payload!);
+    if(isNonCv) {
+      return _buildNonCvPopup();
+    }
+    if(payload?['ready']==true) {
+      return AnalysisReportScreen(payload:payload!);
+    }
     if(payload==null&&error!=null){
       return AtsPage(title:'CV analysis',child:AtsEmptyState(
         icon:Icons.wifi_off_rounded,
