@@ -87,7 +87,9 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         error=started?null:'The processor did not accept this job. '
           'Check its configuration or contact an administrator.';
       });
-      if(started)await _refresh();
+      if(started) {
+        await _refresh();
+      }
     } catch (_) {
       if(mounted)setState(()=>error=
         'Could not contact the processor. Check your connection and retry.');
@@ -155,7 +157,7 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
                           shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),
                     ),
                   ])),
-            ))),
+            )))),
     );
   }
 
