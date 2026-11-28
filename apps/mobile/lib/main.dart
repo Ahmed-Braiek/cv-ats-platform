@@ -60,7 +60,9 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
   // page refresh. Without this, a valid existing CV leaves Analyze disabled.
   Future<void> _restoreSavedCv() async {
     if (!SupabaseConfig.configured ||
-        SupabaseConfig.client.auth.currentUser == null) return;
+        SupabaseConfig.client.auth.currentUser == null) {
+      return;
+    }
     try {
       final rows = await SupabaseConfig.client
         .from('cvs')
@@ -105,8 +107,12 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
         _uploadMessage = null;
       });
     } catch (_) {
-      if (mounted) setState(() { _uploadFailed = true;
-        _uploadMessage = 'We could not upload this CV. Check the file and your connection, then retry.'; });
+      if (mounted) {
+        setState(() {
+          _uploadFailed = true;
+          _uploadMessage = 'We could not upload this CV. Check the file and your connection, then retry.';
+        });
+      }
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -133,8 +139,10 @@ class _NewAnalysisScreenState extends State<NewAnalysisScreen> {
     } on AnalysisSubmissionException catch (e) {
       if (mounted) setState(() => _uploadMessage = e.message);
     } catch (_) {
-      if (mounted) setState(() => _uploadMessage =
-        'Unable to start the analysis. Check your connection and try again.');
+      if (mounted) {
+        setState(() => _uploadMessage =
+          'Unable to start the analysis. Check your connection and try again.');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
