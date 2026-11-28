@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 import { unzipSync, strFromU8 } from "npm:fflate@0.8.2";
-import { evaluateV2, EXTRACTION_PROMPT, JOB_PROMPT } from "./scoring.ts";
+import { evaluateV2, CV_CLASSIFICATION_PROMPT, JOB_PROMPT } from "./scoring.ts";
 import { activeGeminiKeys, keyAtSlot } from "./gemini_key_rotation.ts";
 import { candidateModels, listedContentModels, classifyGeminiHttp, finalGeminiError, canRetryTransientStatus, transientBackoffMs, expectedGeminiShape } from "./gemini_model_policy.ts";
 
@@ -124,6 +124,7 @@ async function askGemini(
   task: "ocr" | "job",
   parts: unknown[],
   instruction: string,
+  excludedSlots: number[] = [],
 ) {
   const preferred = Deno.env.get(task === "ocr"
     ? "GEMINI_MODEL_OCR" : "GEMINI_MODEL_ANALYSIS");
@@ -145,12 +146,17 @@ async function askGemini(
     });
     throw new Error("gemini_dispatch_unavailable");
   }
-  const apiKey = keyAtSlot(keys, allocated.data);
-  const inventory = await availableModelsForSlot(apiKey, allocated.data);
+  let selectedSlot = allocated.data;
+  for (let i = 0; i < keys.length && excludedSlots.includes(selectedSlot); i++) {
+    selectedSlot = selectedSlot % keys.length + 1;
+  }
+  if (excludedSlots.includes(selectedSlot)) throw new Error("rate_limited");
+  const apiKey = keyAtSlot(keys, selectedSlot);
+  const inventory = await availableModelsForSlot(apiKey, selectedSlot);
   const models = candidateModels(configured, inventory, task);
   if (models.length === 0) throw new Error("gemini_model_unavailable");
   console.info("Gemini task starting", {
-    task, keySlot:allocated.data, modelCount:models.length,
+    task, keySlot:selectedSlot, modelCount:models.length,
   });
   const providerStatuses: number[] = [];
   const deadline = Date.now() + 52_000;
@@ -207,8 +213,14 @@ async function askGemini(
           keySlot:allocated.data,
         });
         const action = classifyGeminiHttp(response.status);
-        // Never rotate Gemini keys on rate limit: project quotas are shared.
-        if (action === "rate_limited") throw new Error("rate_limited");
+        // Keys belong to separate Google accounts: try another account on 429.
+        if (action === "rate_limited") {
+          if (keys.length > excludedSlots.length + 1) {
+            return await askGemini(admin, task, parts, instruction,
+              [...excludedSlots, selectedSlot]);
+          }
+          throw new Error("rate_limited");
+        }
         if (action === "configuration") throw new Error("gemini_config_error");
         if (canRetryTransientStatus(response.status) &&
             modelIndex === models.length - 1 && retry < 1 &&
@@ -264,7 +276,7 @@ async function run(analysisId: string, admin: ReturnType<typeof createClient>) {
     const parts = mime.includes("wordprocessingml")
       ? [{text:readDocx(bytes)}]
       : [{inlineData:{mimeType:mime,data:to64(bytes)}}];
-    const extraction = await askGemini(admin,"ocr",parts,EXTRACTION_PROMPT);
+    const extraction = await askGemini(admin,"ocr",parts,CV_CLASSIFICATION_PROMPT);
     const cv = extraction.data;
     if (cv.document_type === "not_cv") throw new Error("not_a_cv");
     if (cv.document_type !== "cv" || !cv.candidate || !cv.sections || !cv.document ||
