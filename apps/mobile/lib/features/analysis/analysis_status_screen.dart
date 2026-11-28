@@ -34,6 +34,8 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
   @override void dispose(){timer?.cancel();super.dispose();}
   String _diagnostic(String? code){
     switch(code){
+      case 'not_a_cv':
+        return 'This file does not appear to be a CV or résumé. Please upload your CV as a PDF, DOCX, or an image of your CV. This file was not analysed and no analysis credit was used.';
       case 'cv_evidence_insufficient':
       case 'invalid_cv_json':
       case 'empty_docx':
@@ -128,7 +130,9 @@ class _AnalysisStatusScreenState extends State<AnalysisStatusScreen>{
         AtsStatusChip(value:status),
       ]),
       const SizedBox(height:16),
-      Text(failed?'Something interrupted the analysis':
+      Text(failed && analysis?['failure_code']=='not_a_cv'
+        ?'Please upload a CV or résumé'
+        :failed?'Something interrupted the analysis':
         'Making sense of your experience.',
         style:Theme.of(context).textTheme.headlineMedium?.copyWith(
           fontWeight:FontWeight.w900,letterSpacing:-.7,height:1.12)),
