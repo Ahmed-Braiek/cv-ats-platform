@@ -266,7 +266,8 @@ async function run(analysisId: string, admin: ReturnType<typeof createClient>) {
       : [{inlineData:{mimeType:mime,data:to64(bytes)}}];
     const extraction = await askGemini(admin,"ocr",parts,EXTRACTION_PROMPT);
     const cv = extraction.data;
-    if (!cv.candidate || !cv.sections || !cv.document ||
+    if (cv.document_type === "not_cv") throw new Error("not_a_cv");
+    if (cv.document_type !== "cv" || !cv.candidate || !cv.sections || !cv.document ||
         typeof cv.document.raw_text !== "string" ||
         cv.document.raw_text.trim().length < 130 ||
         !Array.isArray(cv.candidate.skills) ||
